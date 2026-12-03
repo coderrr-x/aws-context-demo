@@ -242,7 +242,7 @@ def fmt_display(f: Fact) -> str | None:
 def export_questions(path: str):
     """Write the preset questions (in_ui=True) and their reference answers for the web UI."""
     fill_ground_truth()
-    groups = {"covered": "常见问题（已导入对应的已验证查询）", "uncovered": "进阶问题（没有已验证查询，需要 Agent 自行运用口径）"}
+    groups = {"covered": "常见问题（数据团队已提供参考 SQL）", "uncovered": "进阶问题（没有参考 SQL，Agent 需按业务口径自己写）"}
     out = {"as_of": "2026-11-30", "groups": groups, "questions": [
         {"id": q.qid, "group": q.group, "question": q.text, "notes": q.notes,
          "facts": [{"label": f.label, "value": fmt_display(f)} for f in q.facts]} for q in QUESTIONS if q.in_ui]}
@@ -366,7 +366,7 @@ def write_report(results, questions, modes, runs):
 
     lines = [f"# 评测结果 {stamp}", "", f"模型 `{MODEL_ID}`，每题 {runs} 次。标准答案由本地 DuckDB 独立计算。", "",
              "## 汇总", "", "| 分组 | " + " | ".join(modes) + " |", "| --- | " + " | ".join("---" for _ in modes) + " |"]
-    for g, name in (("covered", "有已验证查询"), ("uncovered", "无已验证查询"), (None, "合计")):
+    for g, name in (("covered", "常见问题（有参考 SQL）"), ("uncovered", "进阶问题（无参考 SQL）"), (None, "合计")):
         cells = [rate([r for r in results if r["mode"] == m and (g is None or r["group"] == g)]) for m in modes]
         lines.append(f"| {name} | " + " | ".join(cells) + " |")
     for m in modes:

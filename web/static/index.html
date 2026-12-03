@@ -153,7 +153,7 @@
       <h2>同一个问题，两个 Agent，看看业务上下文的差别</h2>
       <p>两个 Agent 使用同一个模型、同一份数据，可以执行同样的 SQL。唯一的区别是能否访问 AWS Context。数据截至 2026-11-30。</p>
       <div class="legend" id="legend">
-        <div class="l-ctx"><b>使用 AWS Context</b><br>先检索指标口径、数据字典、已验证查询和业务文档，再写 SQL 取数。</div>
+        <div class="l-ctx"><b>使用 AWS Context</b><br>先检索指标口径、数据字典、参考 SQL 和业务文档，再写 SQL 取数。</div>
         <div class="l-base"><b>不使用 Context（仅 SQL）</b><br>只知道表名，只能看列名猜含义，比如金额单位、状态码、测试门店、财年怎么算。</div>
       </div>
       <p>从左侧选择一个预置问题，或在下方输入自己的问题。自己输入的问题没有标准答案，可以展开回答下方的 SQL 复核。</p>

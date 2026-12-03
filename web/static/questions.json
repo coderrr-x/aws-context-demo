@@ -1,8 +1,8 @@
 {
   "as_of": "2026-11-30",
   "groups": {
-    "covered": "常见问题（已导入对应的已验证查询）",
-    "uncovered": "进阶问题（没有已验证查询，需要 Agent 自行运用口径）"
+    "covered": "常见问题（数据团队已提供参考 SQL）",
+    "uncovered": "进阶问题（没有参考 SQL，Agent 需按业务口径自己写）"
   },
   "questions": [
     {
