@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>云栖咖啡 · 经营分析助手</title>
+<script src="/static/marked.min.js"></script>
+<script src="/static/purify.min.js"></script>
+<style>
+  :root { --brand:#6B3E26; --ctx:#8C4FFF; --ctxbg:#F4EDFF; --base:#6b7280; --basebg:#F3F4F6; --bg:#F7F4F1; --card:#fff; --muted:#6b7280; --line:#e7e1db; --ok:#047857; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",Helvetica,Arial,sans-serif; background:var(--bg); color:#1f2937; }
+  .hidden { display:none !important; }
+  /* login */
+  #login { min-height:100vh; display:flex; align-items:center; justify-content:center; }
+  .login-card { background:var(--card); padding:40px 36px; border-radius:14px; width:360px; box-shadow:0 10px 30px rgba(0,0,0,.08); }
+  .logo { font-size:22px; font-weight:700; color:var(--brand); margin-bottom:4px; }
+  .sub { color:var(--muted); font-size:14px; margin-bottom:24px; }
+  input[type=password] { width:100%; padding:12px 14px; border:1px solid var(--line); border-radius:8px; font-size:15px; }
+  button { cursor:pointer; border:0; border-radius:8px; font-size:15px; font-family:inherit; }
+  .primary { background:var(--brand); color:#fff; padding:12px 16px; width:100%; margin-top:14px; }
+  .primary:disabled { opacity:.6; cursor:default; }
+  .err { color:#b91c1c; font-size:13px; min-height:18px; margin-top:10px; }
+  /* app */
+  #app { display:flex; flex-direction:column; height:100vh; }
+  .body { flex:1; display:flex; min-height:0; }
+  aside { width:330px; flex-shrink:0; background:var(--card); border-right:1px solid var(--line); overflow-y:auto; padding:16px 14px 24px; }
+  aside h3 { font-size:14px; margin:0 0 4px; color:#111827; }
+  aside .asub { font-size:12px; color:var(--muted); margin:0 0 12px; line-height:1.5; }
+  aside .gname { font-size:12px; font-weight:600; color:var(--muted); margin:16px 0 6px; }
+  .preset { display:block; width:100%; text-align:left; background:#fff; border:1px solid var(--line); border-radius:8px;
+            padding:8px 10px; margin:0 0 6px; font-size:13px; line-height:1.5; color:#374151; }
+  .preset:hover:not(:disabled) { border-color:var(--brand); color:var(--brand); }
+  .preset:disabled { opacity:.55; cursor:default; }
+  .preset .pid { display:inline-block; min-width:26px; font-weight:600; color:var(--ctx); }
+  .preset.active { border-color:var(--ctx); background:var(--ctxbg); }
+  .main { flex:1; display:flex; flex-direction:column; min-width:0; }
+  header { display:flex; align-items:center; gap:12px; padding:12px 20px; background:var(--card); border-bottom:1px solid var(--line); }
+  header .logo { margin:0; font-size:18px; }
+  header .tag { font-size:12px; color:var(--ctx); border:1px solid #d9c7ff; background:var(--ctxbg); padding:2px 8px; border-radius:20px; }
+  header .spacer { flex:1; }
+  .toggle { display:flex; align-items:center; gap:8px; font-size:14px; color:#374151; user-select:none; cursor:pointer; }
+  .switch { width:40px; height:22px; border-radius:11px; background:#d1d5db; position:relative; transition:.2s; }
+  .switch::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:.2s; }
+  .toggle.on .switch { background:var(--ctx); }
+  .toggle.on .switch::after { left:21px; }
+  .ghost { background:transparent; color:var(--muted); padding:6px 10px; border:1px solid var(--line); font-size:13px; }
+  #chat { flex:1; overflow-y:auto; padding:24px 0; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 20px; }
+  body.compare .wrap { max-width:1400px; }
+  .welcome h2 { margin:8px 0 6px; font-size:20px; }
+  .welcome p { color:var(--muted); margin:0 0 16px; font-size:14px; line-height:1.7; }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; margin:0 0 16px; }
+  .legend div { font-size:13px; padding:8px 12px; border-radius:8px; line-height:1.6; flex:1; min-width:280px; }
+  .legend .l-ctx { background:var(--ctxbg); border:1px solid #d9c7ff; }
+  .legend .l-base { background:var(--basebg); border:1px solid #e5e7eb; }
+  .msg { margin:18px 0; display:flex; }
+  .msg.user { justify-content:flex-end; }
+  .user .bubble { background:var(--brand); color:#fff; max-width:75%; white-space:pre-wrap; padding:12px 16px; border-radius:12px; line-height:1.6; }
+  .answers { display:grid; grid-template-columns:1fr; gap:14px; width:100%; }
+  .answers.two { grid-template-columns:1fr 1fr; }
+  .answer { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; min-width:0; }
+  .answer.ctx { border-color:#cdb4ff; }
+  .ahead { display:flex; align-items:center; gap:8px; padding:9px 14px; font-size:13px; font-weight:600; }
+  .ctx .ahead { background:var(--ctxbg); color:#5b21b6; }
+  .base .ahead { background:var(--basebg); color:#374151; }
+  .ahead .stat { margin-left:auto; font-weight:400; color:var(--muted); }
+  .abody { padding:12px 16px; line-height:1.65; font-size:15px; overflow-x:auto; }
+  .abody table { border-collapse:collapse; margin:8px 0; font-size:14px; display:block; overflow-x:auto; }
+  .abody th, .abody td { border:1px solid var(--line); padding:6px 10px; text-align:left; white-space:nowrap; }
+  .abody th { background:#faf7f4; }
+  .abody code { background:#f3f4f6; padding:1px 4px; border-radius:4px; font-size:13px; }
+  .abody pre { background:#f3f4f6; padding:10px; border-radius:6px; overflow-x:auto; }
+  .abody h1, .abody h2, .abody h3 { font-size:16px; margin:14px 0 6px; }
+  details.steps { margin:0 0 10px; font-size:13px; color:var(--muted); }
+  details.steps summary { cursor:pointer; padding:2px 0; }
+  .step { display:flex; gap:8px; align-items:flex-start; padding:4px 0 4px 10px; border-left:2px solid #d9c7ff; margin-left:2px; }
+  .base .step { border-left-color:#d1d5db; }
+  .step b { color:var(--ctx); font-weight:600; white-space:nowrap; }
+  .base .step b { color:#4b5563; }
+  .step span { word-break:break-all; }
+  details.sqls { margin-top:12px; border-top:1px dashed var(--line); padding-top:8px; font-size:13px; }
+  details.sqls summary { cursor:pointer; color:#374151; font-weight:600; }
+  .sqlitem { margin:8px 0 0; }
+  .sqlitem .sqlhead { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; margin-bottom:2px; }
+  .sqlitem pre { margin:0; background:#0f172a; color:#e2e8f0; padding:10px 12px; border-radius:6px; font-size:12px; line-height:1.5;
+                 white-space:pre-wrap; word-break:break-all; max-height:320px; overflow:auto; }
+  .copy { background:transparent; border:1px solid var(--line); color:var(--muted); font-size:12px; padding:1px 8px; border-radius:4px; }
+  .thinking { color:var(--muted); font-size:14px; }
+  .thinking::after { content:"…"; animation:blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity:.2; } }
+  .ref { margin:0 0 14px; width:100%; background:#ECFDF5; border:1px solid #A7F3D0; border-radius:12px; padding:14px 18px; font-size:14px; line-height:1.7; }
+  .ref h4 { margin:0 0 8px; color:var(--ok); font-size:15px; }
+  .ref .facts { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:8px; margin:0 0 10px; }
+  .ref .fact { background:#fff; border:1px solid #A7F3D0; border-radius:8px; padding:8px 12px; }
+  .ref .fact .fl { font-size:12px; color:#065F46; }
+  .ref .fact .fv { font-size:16px; font-weight:700; color:#064E3B; }
+  .ref .fact.kw .fv { font-size:14px; font-weight:600; }
+  .ref .notes { margin:0; padding-left:18px; color:#065F46; font-size:13px; }
+  .ref .src { font-size:12px; color:#047857; margin-top:8px; }
+  .judge { font-size:13px; color:var(--muted); margin:0 0 10px; }
+  #archModal { position:fixed; inset:0; background:rgba(17,24,39,.72); z-index:50; display:flex; flex-direction:column; }
+  #archModal .bar { display:flex; align-items:center; gap:12px; padding:10px 18px; background:#111827; color:#f9fafb; font-size:14px; }
+  #archModal .bar .spacer { flex:1; }
+  #archModal .bar a, #archModal .bar button { color:#f9fafb; background:transparent; border:1px solid #4b5563; border-radius:6px;
+                                             padding:4px 10px; font-size:13px; text-decoration:none; }
+  #archModal .view { flex:1; overflow:auto; display:flex; align-items:flex-start; justify-content:center; padding:18px; }
+  #archModal img { max-width:100%; height:auto; background:#fff; border-radius:8px; box-shadow:0 10px 30px rgba(0,0,0,.35); cursor:zoom-in; }
+  #archModal img.zoom { max-width:none; width:2400px; cursor:zoom-out; }
+  footer { background:var(--card); border-top:1px solid var(--line); padding:14px 0; }
+  .composer { display:flex; gap:10px; }
+  textarea { flex:1; resize:none; height:52px; padding:14px; border:1px solid var(--line); border-radius:10px; font-size:15px; font-family:inherit; }
+  .send { background:var(--brand); color:#fff; padding:0 22px; }
+  .send:disabled { opacity:.5; cursor:default; }
+  .hint { font-size:12px; color:var(--muted); margin-top:6px; }
+  @media (max-width: 1200px) { .answers.two { grid-template-columns:1fr; } }
+  @media (max-width: 800px) { aside { display:none; } }
+</style>
+</head>
+<body class="compare">
+
+<section id="login" class="hidden">
+  <form class="login-card" id="loginForm">
+    <div class="logo">☕ 云栖咖啡</div>
+    <div class="sub">经营分析助手 · AWS Context × Strands Agents</div>
+    <input type="password" id="password" placeholder="请输入访问密码" autocomplete="current-password" autofocus>
+    <button class="primary" id="loginBtn" type="submit">登录</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</section>
+
+<section id="app" class="hidden">
+  <header>
+    <div class="logo">☕ 云栖咖啡 · 经营分析助手</div>
+    <span class="tag">AWS Context</span>
+    <div class="spacer"></div>
+    <div class="toggle on" id="compareToggle" title="同一问题同时交给有 / 无 AWS Context 的两个 Agent">
+      <div class="switch"></div><span>对比：有 / 无 Context</span>
+    </div>
+    <button class="ghost" id="archBtn" title="查看本 demo 的架构图">🗺 架构图</button>
+    <button class="ghost" id="newBtn">新对话</button>
+    <button class="ghost" id="logoutBtn">退出</button>
+  </header>
+  <div class="body">
+  <aside>
+    <h3>预置问题</h3>
+    <p class="asub">每题都有标准答案，由本地独立计算，并按公司口径核对。点击后先显示标准答案，再看两个 Agent 的回答。</p>
+    <div id="presets"></div>
+  </aside>
+  <div class="main">
+  <div id="chat"><div class="wrap" id="messages">
+    <div class="welcome" id="welcome">
+      <h2>同一个问题，两个 Agent，看看业务上下文的差别</h2>
+      <p>两个 Agent 使用同一个模型、同一份数据，可以执行同样的 SQL。唯一的区别是能否访问 AWS Context。数据截至 2026-11-30。</p>
+      <div class="legend" id="legend">
+        <div class="l-ctx"><b>使用 AWS Context</b><br>先检索指标口径、数据字典、已验证查询和业务文档，再写 SQL 取数。</div>
+        <div class="l-base"><b>不使用 Context（仅 SQL）</b><br>只知道表名，只能看列名猜含义，比如金额单位、状态码、测试门店、财年怎么算。</div>
+      </div>
+      <p>从左侧选择一个预置问题，或在下方输入自己的问题。自己输入的问题没有标准答案，可以展开回答下方的 SQL 复核。</p>
+    </div>
+  </div></div>
+  <footer><div class="wrap">
+    <div class="composer">
+      <textarea id="input" placeholder="问一个经营问题，例如：上个月各大区的销售额是多少？（Enter 发送，Shift+Enter 换行）"></textarea>
+      <button class="send" id="sendBtn">发送</button>
+    </div>
+    <div class="hint">复杂问题可能需要 1–3 分钟，过程中会显示 Agent 调用的工具。对比模式下两个 Agent 并行运行。</div>
+  </div></footer>
+  </div>
+  </div>
+</section>
+
+<div id="archModal" class="hidden" role="dialog" aria-label="架构图">
+  <div class="bar">
+    <b>架构图</b><span style="color:#9ca3af">点击图片放大 / 缩小，Esc 关闭</span>
+    <div class="spacer"></div>
+    <a href="/static/architecture.png" target="_blank" rel="noopener">新标签页打开原图</a>
+    <button id="archClose">关闭</button>
+  </div>
+  <div class="view" id="archView"><img id="archImg" alt="AWS Context × Strands Agents 架构图"></div>
+</div>
+
+<script>
+// Preset questions and reference answers. Generated by scripts/eval.py --export-questions from
+// ground truth computed locally with DuckDB, so the UI and the eval share one answer key.
+let PRESETS = [];
+const COLUMNS = { context: { cls:"ctx", title:"✅ 使用 AWS Context" }, baseline: { cls:"base", title:"⚪ 不使用 Context（仅 SQL）" } };
+const $ = (id) => document.getElementById(id);
+let conversationId = crypto.randomUUID();
+let compare = true;
+let busy = false;
+
+function show(view) {
+  $("login").classList.toggle("hidden", view !== "login");
+  $("app").classList.toggle("hidden", view !== "app");
+  if (view === "login") $("password").focus(); else $("input").focus();
+}
+async function loadPresets() {
+  const data = await (await fetch("/static/questions.json")).json();
+  PRESETS = data.questions;
+  const box = $("presets"); box.innerHTML = "";
+  for (const [gid, gname] of Object.entries(data.groups)) {
+    box.appendChild(el("div", "gname", gname));
+    for (const q of PRESETS.filter((x) => x.group === gid)) {
+      const b = el("button", "preset"); b.dataset.id = q.id;
+      b.appendChild(el("span", "pid", q.id)); b.appendChild(document.createTextNode(" " + q.question));
+      b.onclick = () => send(q.question, q);
+      box.appendChild(b);
+    }
+  }
+}
+const setPresetsDisabled = (v) => document.querySelectorAll(".preset").forEach((b) => b.disabled = v);
+async function init() {
+  loadPresets();
+  const me = await (await fetch("/api/me")).json();
+  show(me.authenticated ? "app" : "login");
+}
+
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  $("loginBtn").disabled = true; $("loginErr").textContent = "";
+  try {
+    const r = await fetch("/api/login", { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ password: $("password").value }) });
+    if (r.ok) { $("password").value = ""; show("app"); }
+    else { const j = await r.json().catch(() => ({})); $("loginErr").textContent = j.error || "登录失败"; }
+  } finally { $("loginBtn").disabled = false; }
+});
+const openArch = () => {
+  const img = $("archImg");
+  if (!img.src) img.src = "/static/architecture.png";   // load lazily on first open
+  img.classList.remove("zoom"); $("archModal").classList.remove("hidden");
+};
+const closeArch = () => $("archModal").classList.add("hidden");
+$("archBtn").onclick = openArch;
+$("archClose").onclick = closeArch;
+$("archImg").onclick = () => $("archImg").classList.toggle("zoom");
+$("archView").onclick = (e) => { if (e.target === $("archView")) closeArch(); };
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeArch(); });
+$("logoutBtn").onclick = async () => { await fetch("/api/logout", { method:"POST" }); show("login"); };
+const resetChat = () => {
+  conversationId = crypto.randomUUID();
+  $("messages").querySelectorAll(".msg").forEach((n) => n.remove());
+  $("welcome").classList.remove("hidden");
+};
+$("newBtn").onclick = () => { if (!busy) resetChat(); };
+$("compareToggle").onclick = () => {
+  if (busy) return;
+  compare = !compare;
+  $("compareToggle").classList.toggle("on", compare);
+  document.body.classList.toggle("compare", compare);
+  $("legend").classList.toggle("hidden", !compare);
+  resetChat();   // a conversation is either compared or not
+};
+
+$("input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send($("input").value); }
+});
+$("sendBtn").onclick = () => send($("input").value);
+
+// Follow the stream for free-form questions. For presets, keep the reference answer in view.
+let follow = true;
+const scroll = () => { const c = $("chat"); if (follow && c.scrollHeight - c.scrollTop - c.clientHeight < 400) c.scrollTop = c.scrollHeight; };
+const render = (md) => DOMPurify.sanitize(marked.parse(md));
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+// Display-only formatting: shorten Glue table ARNs to db.table and break lines before main keywords.
+function prettySql(sql) {
+  return sql.replace(/"arn:aws:glue:[^"]*:table\/([^"\/]+)\/([^"]+)"/g, "$1.$2")
+            .replace(/\s+(FROM|LEFT JOIN|JOIN|WHERE|GROUP BY|HAVING|ORDER BY|LIMIT|UNION ALL)\s+/g, "\n$1 ")
+            .replace(/\),\s*([a-z_]+ AS \()/gi, "),\n$1");
+}
+
+function stepRow(label, text) {
+  const d = el("div", "step"); d.appendChild(el("b", null, label)); d.appendChild(el("span", null, text)); return d;
+}
+
+// Stream one agent's answer into a column card. Resolves when the stream ends.
+async function runColumn(mode, text, card) {
+  const stat = card.querySelector(".stat");
+  const body = card.querySelector(".abody");
+  const steps = el("details", "steps"); steps.open = true;
+  const summary = el("summary", null, "Agent 执行过程"); steps.appendChild(summary);
+  const answer = el("div");
+  const status = el("div", "thinking", "正在思考");
+  const sqls = el("details", "sqls hidden"); sqls.open = true;
+  const sqlSummary = el("summary"); sqls.appendChild(sqlSummary);
+  let nSql = 0;
+  const addSql = (sql) => {
+    nSql++;
+    sqlSummary.textContent = "执行的 SQL（" + nSql + " 条）· 复制后可在 Amazon Athena 中直接运行复核";
+    const item = el("div", "sqlitem");
+    const head = el("div", "sqlhead"); head.appendChild(el("span", null, "#" + nSql + " ExecuteSql"));
+    const btn = el("button", "copy", "复制");
+    const pretty = prettySql(sql);
+    btn.onclick = () => { navigator.clipboard.writeText(pretty); btn.textContent = "已复制"; setTimeout(() => btn.textContent = "复制", 1200); };
+    head.appendChild(btn);
+    const pre = el("pre", null, pretty);
+    item.append(head, pre); sqls.appendChild(item);
+    sqls.classList.remove("hidden");
+  };
+  body.append(steps, answer, status, sqls);
+  let turnText = "", nTools = 0, sawTool = false;
+  const t0 = Date.now();
+  const timer = setInterval(() => { stat.textContent = Math.round((Date.now() - t0) / 1000) + " 秒 · " + nTools + " 次工具调用"; }, 1000);
+  // Text produced before a tool call is narration and goes into the step list; the final turn is the answer.
+  const flushTurn = () => { const t = turnText.trim(); if (t) steps.appendChild(stepRow("思考", t)); turnText = ""; answer.innerHTML = ""; };
+  try {
+    const r = await fetch("/api/chat", { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ message: text, conversation_id: conversationId, mode }) });
+    if (r.status === 401) { show("login"); throw new Error("登录已过期，请重新登录"); }
+    if (!r.ok || !r.body) throw new Error("请求失败：HTTP " + r.status);
+    const reader = r.body.getReader(); const dec = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream:true });
+      let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) {
+        const chunk = buf.slice(0, i); buf = buf.slice(i + 2);
+        if (!chunk.startsWith("data: ")) continue;
+        const ev = JSON.parse(chunk.slice(6));
+        if (ev.type === "text") {
+          sawTool = false; turnText += ev.text; answer.innerHTML = render(turnText);
+        } else if (ev.type === "tool") {
+          if (!sawTool) flushTurn();
+          sawTool = true; nTools++;
+          steps.appendChild(stepRow(ev.name, ev.summary));
+          if (ev.sql) addSql(ev.sql);
+          status.textContent = "正在调用 " + ev.name;
+        } else if (ev.type === "done") {
+          clearInterval(timer);
+          stat.textContent = ev.elapsed + " 秒 · " + ev.tool_calls + " 次工具调用";
+          summary.textContent = "Agent 执行过程（" + ev.tool_calls + " 次工具调用）";
+          steps.open = false;
+        } else if (ev.type === "error") {
+          throw new Error(ev.message);
+        }
+        scroll();
+      }
+    }
+  } catch (err) {
+    body.appendChild(el("div", "err", "出错了：" + err.message));
+  } finally {
+    clearInterval(timer); status.remove(); scroll();
+  }
+}
+
+function refCard(q) {
+  const ref = el("div", "ref");
+  ref.appendChild(el("h4", null, "📌 标准答案（" + q.id + "）"));
+  const facts = el("div", "facts");
+  for (const f of q.facts) {
+    const d = el("div", "fact" + (f.value ? "" : " kw"));
+    if (f.value) { d.appendChild(el("div", "fl", f.label)); d.appendChild(el("div", "fv", f.value)); }
+    else { d.appendChild(el("div", "fl", "要点")); d.appendChild(el("div", "fv", f.label)); }
+    facts.appendChild(d);
+  }
+  ref.appendChild(facts);
+  if (q.notes && q.notes.length) {
+    const ul = el("ul", "notes"); q.notes.forEach((t) => ul.appendChild(el("li", null, t))); ref.appendChild(ul);
+  }
+  ref.appendChild(el("div", "src", "来源：用 DuckDB 直接读取原始数据独立计算，不经过 AWS Context；与 scripts/eval.py 使用同一份标准答案。"));
+  return ref;
+}
+
+async function send(text, preset) {
+  text = (text || "").trim();
+  if (!text || busy) return;
+  preset = preset || PRESETS.find((q) => q.question === text);
+  follow = !preset;
+  busy = true; $("sendBtn").disabled = true; setPresetsDisabled(true); $("input").value = "";
+  document.querySelectorAll(".preset").forEach((b) => b.classList.toggle("active", !!preset && b.dataset.id === preset.id));
+  $("welcome").classList.add("hidden");
+
+  const urow = el("div", "msg user"); urow.appendChild(el("div", "bubble", text)); $("messages").appendChild(urow);
+  const row = el("div", "msg bot"); const wrapCol = el("div"); wrapCol.style.width = "100%";
+  if (preset) {
+    wrapCol.appendChild(refCard(preset));
+    wrapCol.appendChild(el("div", "judge", "下面是两个 Agent 的回答，请对照上方标准答案判断："));
+  }
+  const grid = el("div", "answers" + (compare ? " two" : ""));
+  wrapCol.appendChild(grid); row.appendChild(wrapCol); $("messages").appendChild(row);
+  urow.scrollIntoView({ block: "start" });
+  const modes = compare ? ["context", "baseline"] : ["context"];
+  const runs = modes.map((m) => {
+    const card = el("div", "answer " + COLUMNS[m].cls);
+    const head = el("div", "ahead"); head.appendChild(el("span", null, COLUMNS[m].title)); head.appendChild(el("span", "stat", "0 秒"));
+    card.append(head, el("div", "abody"));
+    grid.appendChild(card);
+    return runColumn(m, text, card);
+  });
+  await Promise.all(runs);
+  busy = false; $("sendBtn").disabled = false; setPresetsDisabled(false); $("input").focus(); scroll();
+}
+
+init();
+</script>
+</body>
+</html>

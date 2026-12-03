@@ -1,0 +1,21 @@
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+
+# Generated data, local state and secrets
+data/
+.state.json
+.state.deleted.json
+.env
+
+# Logs
+*.log
+
+# Copied into the app bundle by deploy/deploy.py (source: docs/architecture.png)
+web/static/architecture.png
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
