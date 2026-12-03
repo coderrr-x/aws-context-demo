@@ -74,6 +74,7 @@ class Question:
     text: str
     facts: list[Fact] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)   # shown with the reference answer in the UI
+    in_ui: bool = True                                # False: eval only, not a preset in the web UI
 
 
 def amount(label, sql):
@@ -153,15 +154,15 @@ QUESTIONS = [
     ], ["会员消费占比 = 非员工会员订单的净销售额 ÷ 全部净销售额"]),
     Question("U5", "uncovered", "2026 年 8 月直营门店的销售额是多少？", [
         amount("直营门店净销售额", f"select sum(net) from net where store_type = 'DIRECT' and {month('2026-08-01', '2026-08-31')}"),
-    ], ["直营门店：store_type = DIRECT"]),
+    ], ["直营门店：store_type = DIRECT"], in_ui=False),
     Question("U6", "uncovered", "2026 年 10 月的退款率是多少（按订单数算）？", [
         pct("退款率", "select 100.0 * count(*) filter (where order_id in (select order_id from fct_refund)) / count(*) "
                      f"from net where {month('2026-10-01', '2026-10-31')}"),
-    ], ["退款率 = 有退款的有效订单数 ÷ 有效订单数", "已取消订单不在分母中"]),
+    ], ["退款率 = 有退款的有效订单数 ÷ 有效订单数", "已取消订单不在分母中"], in_ui=False),
     Question("U7", "uncovered", "2026 年第三季度全公司的 NPS 是多少？", [
         Fact("number", label="NPS（分）", sql="select 100.0 * (count(*) filter (where score >= 9) - count(*) filter (where score <= 6)) / count(*) "
                                             "from fct_nps_survey where survey_date between date '2026-07-01' and date '2026-09-30'"),
-    ], ["NPS = (9–10 分问卷数 − 0–6 分问卷数) ÷ 问卷总数 × 100", "统计期内全部问卷，按填写日期归属"]),
+    ], ["NPS = (9–10 分问卷数 − 0–6 分问卷数) ÷ 问卷总数 × 100", "统计期内全部问卷，按填写日期归属"], in_ui=False),
 ]
 
 SSSG_SQL = """
@@ -239,14 +240,14 @@ def fmt_display(f: Fact) -> str | None:
 
 
 def export_questions(path: str):
-    """Write the preset questions and their reference answers for the web UI."""
+    """Write the preset questions (in_ui=True) and their reference answers for the web UI."""
     fill_ground_truth()
     groups = {"covered": "常见问题（已导入对应的已验证查询）", "uncovered": "进阶问题（没有已验证查询，需要 Agent 自行运用口径）"}
     out = {"as_of": "2026-11-30", "groups": groups, "questions": [
         {"id": q.qid, "group": q.group, "question": q.text, "notes": q.notes,
-         "facts": [{"label": f.label, "value": fmt_display(f)} for f in q.facts]} for q in QUESTIONS]}
+         "facts": [{"label": f.label, "value": fmt_display(f)} for f in q.facts]} for q in QUESTIONS if q.in_ui]}
     Path(path).write_text(json.dumps(out, ensure_ascii=False, indent=2) + "\n")
-    print(f"Wrote {len(QUESTIONS)} questions to {path}")
+    print(f"Wrote {len(out['questions'])} of {len(QUESTIONS)} questions to {path}")
 
 
 def fmt_expected(f: Fact) -> str:
