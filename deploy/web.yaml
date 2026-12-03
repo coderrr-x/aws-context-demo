@@ -209,10 +209,11 @@ Resources:
           Description=YunQi Coffee analyst web UI
           After=network-online.target
           [Service]
+          # keep-alive must outlast CloudFront's origin keep-alive (60 s), or reused connections get 502
           User=yunqi
           WorkingDirectory=/opt/yunqi/app
           EnvironmentFile=/etc/yunqi.env
-          ExecStart=/opt/yunqi/app/.venv/bin/uvicorn web.app:app --host 0.0.0.0 --port 8080 --proxy-headers --forwarded-allow-ips=*
+          ExecStart=/opt/yunqi/app/.venv/bin/uvicorn web.app:app --host 0.0.0.0 --port 8080 --proxy-headers --forwarded-allow-ips=* --timeout-keep-alive 75
           Restart=always
           RestartSec=5
           [Install]

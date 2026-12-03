@@ -15,6 +15,8 @@ data/
 # Copied into the app bundle by deploy/deploy.py (source: docs/architecture.png)
 web/static/architecture.png
 
+# Blog drafts (not committed)
+/blog/
 # OS / editor
 .DS_Store
 .idea/
