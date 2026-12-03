@@ -8,8 +8,6 @@
 - **唯一区别**：一个 Agent 能访问 AWS Context，先查业务口径、数据字典、已验证查询和业务文档，再写 SQL；另一个只知道表名。
 - **业务规则从哪来**：Agent 的 system prompt 中不写任何业务规则，所有规则都在运行时从 AWS Context 获取。
 
-![对比模式](docs/ui-compare.png)
-
 ## 为什么没有业务上下文会答错
 
 示例数据中有意埋入了这类细节：
@@ -232,7 +230,7 @@ seed/generate.py          示例数据生成器
 seed/render.py            渲染业务文档、数据字典和检索指令
 seed/verified_queries.py  已验证查询
 seed/docs/                业务文档
-docs/                     架构图与截图
+docs/                     架构图（drawio / png）及其生成脚本
 scripts/eval.py           有 / 无 AWS Context 对比评测
 scripts/check_data.py     本地数据校验（uv run --group dev python scripts/check_data.py）
 ```
