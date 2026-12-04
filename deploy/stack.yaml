@@ -132,7 +132,6 @@ Resources:
         GLUE_CONNECTION_ID: !Ref GlueConnectionId
         AWS_ACCOUNT_ID: !Ref AWS::AccountId
         BEDROCK_MODEL_ID: !Ref ModelId
-        DEMO_AWS_PROFILE: ""   # no profiles in the runtime: use the execution role
         DEMO_REGION: !Ref AWS::Region
       Tags: { project: yunqi-ctx-demo }
 

@@ -20,7 +20,6 @@ import os
 import sys
 import time
 
-import boto3
 from mcp_proxy_for_aws.client import aws_iam_streamablehttp_client
 from strands import Agent
 from strands.models import BedrockModel
@@ -131,7 +130,7 @@ def list_all_tools(mcp: MCPClient) -> list:
 
 def create_agent(tools, agent_context_id, connection_id, account, with_context=True, callback_handler=None) -> Agent:
     return Agent(
-        model=BedrockModel(model_id=MODEL_ID, boto_session=boto3.Session(profile_name=PROFILE, region_name=REGION)),
+        model=BedrockModel(model_id=MODEL_ID, region_name=REGION),
         system_prompt=system_prompt(agent_context_id, connection_id, account, with_context),
         tools=tools,
         callback_handler=callback_handler,

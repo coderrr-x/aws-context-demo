@@ -13,9 +13,7 @@ load_dotenv(ROOT / ".env")
 
 # AWS Context is GA in us-east-1, us-west-2 and eu-west-1.
 REGION = os.getenv("DEMO_REGION") or os.getenv("AWS_REGION", "us-west-2")
-# Always the "default" profile locally, even if AWS_PROFILE is exported in the shell.
-# Override with DEMO_AWS_PROFILE. The AgentCore Runtime sets it to "" to use the execution role.
-PROFILE = os.getenv("DEMO_AWS_PROFILE", "default") or None
+PROFILE = os.getenv("AWS_PROFILE") or None
 
 # Resource naming. Everything the demo creates carries this prefix and the tag below.
 PREFIX = os.getenv("DEMO_PREFIX", "yunqi-ctx-demo")
