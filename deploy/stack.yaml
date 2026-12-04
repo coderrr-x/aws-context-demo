@@ -16,7 +16,7 @@ Parameters:
     Type: String
   ModelId:
     Type: String
-    Default: us.anthropic.claude-sonnet-5-5
+    Default: global.amazon.ergo-1.0
   RuntimeName:
     Type: String
     Default: yunqi_ctx_demo_agent
@@ -132,6 +132,7 @@ Resources:
         GLUE_CONNECTION_ID: !Ref GlueConnectionId
         AWS_ACCOUNT_ID: !Ref AWS::AccountId
         BEDROCK_MODEL_ID: !Ref ModelId
+        DEMO_AWS_PROFILE: ""   # no profiles in the runtime: use the execution role
         DEMO_REGION: !Ref AWS::Region
       Tags: { project: yunqi-ctx-demo }
 

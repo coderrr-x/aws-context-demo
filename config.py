@@ -13,7 +13,9 @@ load_dotenv(ROOT / ".env")
 
 # AWS Context is GA in us-east-1, us-west-2 and eu-west-1.
 REGION = os.getenv("DEMO_REGION") or os.getenv("AWS_REGION", "us-west-2")
-PROFILE = os.getenv("AWS_PROFILE") or None
+# Always the "default" profile locally, even if AWS_PROFILE is exported in the shell.
+# Override with DEMO_AWS_PROFILE. The AgentCore Runtime sets it to "" to use the execution role.
+PROFILE = os.getenv("DEMO_AWS_PROFILE", "default") or None
 
 # Resource naming. Everything the demo creates carries this prefix and the tag below.
 PREFIX = os.getenv("DEMO_PREFIX", "yunqi-ctx-demo")
@@ -21,7 +23,7 @@ GLUE_DB = os.getenv("DEMO_GLUE_DB", "yunqi_coffee_dw")
 TAGS = {"project": PREFIX, "created-by": "aws-context-demo"}
 
 # Strands model (Amazon Bedrock inference profile).
-MODEL_ID = os.getenv("BEDROCK_MODEL_ID", "us.anthropic.claude-sonnet-5-5")
+MODEL_ID = os.getenv("BEDROCK_MODEL_ID", "global.amazon.ergo-1.0")
 
 # "Today" as the agent sees it. The demo data ends on 2026-11-30, so relative questions such as
 # "上个月" or "本财年到目前为止" are pinned to the day after, and the reference answers stay valid.

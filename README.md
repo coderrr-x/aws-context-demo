@@ -79,7 +79,7 @@
 
 - Python 3.12+ 和 [uv](https://docs.astral.sh/uv/)。
 - AWS 凭证，权限见下文「部署所需权限」。
-- Amazon Bedrock 上 Anthropic Claude 模型的访问权限。
+- Amazon Bedrock 上 Amazon Ergo（`global.amazon.ergo-1.0`）的访问权限。可以用环境变量 `BEDROCK_MODEL_ID` 换成其他支持工具调用的模型，例如 `us.anthropic.claude-sonnet-5-5`。
 - 支持 AWS Context 的 Region：`us-east-1`、`us-west-2`（默认）或 `eu-west-1`，用 `AWS_REGION` 指定。
 - 该 Region 的 AWS Glue 已开启目录自动发现（catalog discovery），Glue 才会把表元数据推送给 AWS Context。在 AWS Context 控制台创建 Connection 时可以开启。
 
