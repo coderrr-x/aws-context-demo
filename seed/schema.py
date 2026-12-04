@@ -14,8 +14,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-import pyarrow as pa
-
 
 @dataclass
 class Col:
@@ -26,7 +24,9 @@ class Col:
     values: dict[str, str] = field(default_factory=dict)  # code -> meaning
 
     @property
-    def arrow_type(self) -> pa.DataType:
+    def arrow_type(self):
+        import pyarrow as pa  # imported lazily: the AgentCore Runtime bundle doesn't ship pyarrow
+
         return {
             "string": pa.string(),
             "bigint": pa.int64(),
@@ -48,7 +48,9 @@ class Table:
     rules: list[str] = field(default_factory=list)
 
     @property
-    def arrow_schema(self) -> pa.Schema:
+    def arrow_schema(self):
+        import pyarrow as pa
+
         return pa.schema([pa.field(c.name, c.arrow_type) for c in self.columns])
 
 

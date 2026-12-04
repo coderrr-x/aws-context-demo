@@ -36,11 +36,17 @@
 
 ![架构图](docs/architecture.png)
 
-1. Agent 通过 SigV4 签名的 MCP 调用 AWS Context，先检索业务口径和相关知识。
-2. Agent 再用 `ExecuteSql` 实时查询 S3 中的数据，数据不搬移。
-3. AWS Context 的上下文来自两个来源，都通过 Connection 接入 Agent Context：
-   - Glue Data Catalog：表结构元数据。
-   - Amazon Bedrock 托管知识库：业务文档。
+- **Agent 运行在 Amazon Bedrock AgentCore Runtime 上**：
+  1. Strands Agent 通过 SigV4 签名的 MCP 调用 AWS Context，先检索业务口径和相关知识。
+  2. Agent 再用 `ExecuteSql` 实时查询 S3 中的数据，数据不搬移。
+  3. 运行时角色只能调用 Bedrock 模型，以及对本 Agent Context 执行只读操作。
+- **AWS Context 的上下文来源**：都通过 Connection 接入 Agent Context。
+  - Glue Data Catalog：表结构元数据。
+  - Amazon Bedrock 托管知识库：业务文档。
+- **Web UI**：
+  - 静态页面存放在 S3，经 CloudFront（Origin Access Control）提供 HTTPS 访问。
+  - 用户用 Amazon Cognito 登录后，浏览器带着 JWT 直接调用 AgentCore Runtime，由 Runtime 的 JWT 授权器校验，回答通过 SSE 流式返回。
+  - 两个 Agent 使用不同的 Runtime 会话，各自保存对话历史。
 
 ## 业务数据与业务知识
 
@@ -86,10 +92,10 @@
 
 **部署所需权限**：[`deploy/iam-policy.json`](deploy/iam-policy.json) 是运行本项目全部脚本所需的 IAM 策略，可直接附加给部署用的角色或用户。
 
-- **覆盖范围**：`setup_context.py`、`deploy/deploy.py`、`teardown.py`，以及在本地运行 `agent.py` 和评测。也包括 CloudFormation 代为创建 VPC、EC2、CloudFront 和实例角色所需的权限。
-- **权限范围**：S3、Glue、IAM 和 CloudFormation 的权限按本项目的默认资源名限定，分别是 `yunqi-ctx-demo-*` 桶、`yunqi_coffee_dw` 库、`YunqiCtxDemo-*` 与 `yunqi-ctx-demo-web-*` 角色、`yunqi-ctx-demo-web` 栈。修改资源名前缀后需要同步修改策略。
-- **`iam:PassRole`**：只允许把上述角色传给 Glue、Bedrock、AWS Context 和 EC2。
-- **不需要 Web UI 时**：删除策略中以 `WebStack` 和 `WebInstanceOps` 开头的语句。
+- **覆盖范围**：`setup_context.py`、`deploy/deploy.py`、`teardown.py`，以及在本地运行 `agent.py` 和评测。也包括 CloudFormation 代为创建 AgentCore Runtime、Cognito、S3 静态站点、CloudFront 和运行时角色所需的权限。
+- **权限范围**：S3、Glue、IAM 和 CloudFormation 的权限按本项目的默认资源名限定，分别是 `yunqi-ctx-demo-*` 桶、`yunqi_coffee_dw` 库、`YunqiCtxDemo-*` 与 `yunqi-ctx-demo-app-*` 角色、`yunqi-ctx-demo-app` 栈。修改资源名前缀后需要同步修改策略。
+- **`iam:PassRole`**：只允许把上述角色传给 Glue、Bedrock、AWS Context 和 AgentCore。
+- **只在本地运行 Agent 时**：可以删除策略中以 `AppStack` 开头的语句和 `RuntimeLogGroups`。
 
 ```bash
 uv sync
@@ -100,7 +106,7 @@ uv run python agent.py --demo --no-context         # 对照组：只能用 Execu
 uv run python agent.py                             # 交互对话
 
 uv run --group dev python scripts/eval.py          # 两个 Agent 的准确率评测
-uv run python deploy/deploy.py                     # 可选：部署对比两个 Agent 的 Web UI（默认密码 abc123）
+uv run python deploy/deploy.py                     # 可选：部署到 AgentCore Runtime，并发布对比两个 Agent 的 Web UI（默认密码 abc123）
 ```
 
 ## 清理

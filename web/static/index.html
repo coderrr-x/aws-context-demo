@@ -212,20 +212,43 @@ async function loadPresets() {
   }
 }
 const setPresetsDisabled = (v) => document.querySelectorAll(".preset").forEach((b) => b.disabled = v);
+// ---- Auth: Amazon Cognito (USER_PASSWORD_AUTH). The access token is sent as a Bearer token to
+// AgentCore Runtime, whose JWT authorizer validates it. config.json is written by deploy.py.
+let CFG = null;
+const TOKEN_KEY = "yq_token";
+const getToken = () => {
+  const t = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || "null");
+  return t && t.exp > Date.now() + 60000 ? t.access : null;
+};
+async function cognitoLogin(password) {
+  const r = await fetch("https://cognito-idp." + CFG.region + ".amazonaws.com/", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-amz-json-1.1", "X-Amz-Target": "AWSCognitoIdentityProviderService.InitiateAuth" },
+    body: JSON.stringify({ AuthFlow: "USER_PASSWORD_AUTH", ClientId: CFG.userPoolClientId,
+                           AuthParameters: { USERNAME: CFG.username, PASSWORD: password } }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.AuthenticationResult) throw new Error((j.__type || "").includes("NotAuthorized") ? "密码错误" : "登录失败");
+  const a = j.AuthenticationResult;
+  sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ access: a.AccessToken, exp: Date.now() + a.ExpiresIn * 1000 }));
+}
+const runtimeUrl = () => "https://bedrock-agentcore." + CFG.region + ".amazonaws.com/runtimes/" +
+  encodeURIComponent(CFG.runtimeArn) + "/invocations?qualifier=DEFAULT";
+
 async function init() {
   loadPresets();
-  const me = await (await fetch("/api/me")).json();
-  show(me.authenticated ? "app" : "login");
+  CFG = await (await fetch("/config.json", { cache: "no-store" })).json();
+  show(getToken() ? "app" : "login");
 }
 
 $("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("loginBtn").disabled = true; $("loginErr").textContent = "";
   try {
-    const r = await fetch("/api/login", { method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ password: $("password").value }) });
-    if (r.ok) { $("password").value = ""; show("app"); }
-    else { const j = await r.json().catch(() => ({})); $("loginErr").textContent = j.error || "登录失败"; }
+    await cognitoLogin($("password").value);
+    $("password").value = ""; show("app");
+  } catch (err) {
+    $("loginErr").textContent = err.message;
   } finally { $("loginBtn").disabled = false; }
 });
 const openArch = () => {
@@ -239,7 +262,7 @@ $("archClose").onclick = closeArch;
 $("archImg").onclick = () => $("archImg").classList.toggle("zoom");
 $("archView").onclick = (e) => { if (e.target === $("archView")) closeArch(); };
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeArch(); });
-$("logoutBtn").onclick = async () => { await fetch("/api/logout", { method:"POST" }); show("login"); };
+$("logoutBtn").onclick = () => { sessionStorage.removeItem(TOKEN_KEY); show("login"); };
 const resetChat = () => {
   conversationId = crypto.randomUUID();
   $("messages").querySelectorAll(".msg").forEach((n) => n.remove());
@@ -308,9 +331,14 @@ async function runColumn(mode, text, card) {
   // Text produced before a tool call is narration and goes into the step list; the final turn is the answer.
   const flushTurn = () => { const t = turnText.trim(); if (t) steps.appendChild(stepRow("思考", t)); turnText = ""; answer.innerHTML = ""; };
   try {
-    const r = await fetch("/api/chat", { method:"POST", headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ message: text, conversation_id: conversationId, mode }) });
-    if (r.status === 401) { show("login"); throw new Error("登录已过期，请重新登录"); }
+    const token = getToken();
+    if (!token) { show("login"); throw new Error("登录已过期，请重新登录"); }
+    // One runtime session per conversation and mode: AgentCore keeps each session's history in its own microVM.
+    const r = await fetch(runtimeUrl(), { method:"POST",
+      headers:{ "Content-Type":"application/json", "Authorization": "Bearer " + token,
+                "X-Amzn-Bedrock-AgentCore-Runtime-Session-Id": conversationId + "-" + mode },
+      body: JSON.stringify({ message: text, mode }) });
+    if (r.status === 401 || r.status === 403) { sessionStorage.removeItem(TOKEN_KEY); show("login"); throw new Error("登录已过期，请重新登录"); }
     if (!r.ok || !r.body) throw new Error("请求失败：HTTP " + r.status);
     const reader = r.body.getReader(); const dec = new TextDecoder();
     let buf = "";
@@ -336,8 +364,8 @@ async function runColumn(mode, text, card) {
           stat.textContent = ev.elapsed + " 秒 · " + ev.tool_calls + " 次工具调用";
           summary.textContent = "Agent 执行过程（" + ev.tool_calls + " 次工具调用）";
           steps.open = false;
-        } else if (ev.type === "error") {
-          throw new Error(ev.message);
+        } else if (ev.type === "error" || (!ev.type && ev.error)) {
+          throw new Error(ev.type ? ev.message : ev.error);
         }
         scroll();
       }

@@ -1,6 +1,7 @@
 """Delete everything setup_context.py created (read from .state.json).
 
-Order: agent context -> connections -> knowledge base -> IAM roles -> Glue -> S3.
+Order: app stack (AgentCore Runtime, Cognito, CloudFront) -> agent context -> connections ->
+knowledge base -> IAM roles -> Glue -> S3.
 
 Usage:  uv run python teardown.py          # asks for confirmation
         uv run python teardown.py --yes
@@ -64,31 +65,30 @@ def main():
     glue = session.client("glue")
     s3 = session.resource("s3")
 
-    # Web UI stack first (EC2, VPC, NAT, CloudFront). CloudFront distribution deletion takes ~5-15 minutes.
+    # App stack first: AgentCore Runtime, Cognito, S3 site bucket, CloudFront (~5-15 minutes).
     cfn = session.client("cloudformation")
-    ec2 = session.client("ec2")
-    web_stack = "yunqi-ctx-demo-web"
-    if not gone(lambda: cfn.describe_stacks(StackName=web_stack)) and \
-            cfn.describe_stacks(StackName=web_stack)["Stacks"][0]["StackStatus"] != "DELETE_COMPLETE":
-        vpc_id = next((o["OutputValue"] for o in cfn.describe_stacks(StackName=web_stack)["Stacks"][0].get("Outputs", [])
-                       if o["OutputKey"] == "VpcId"), None)
-        for attempt in range(2):
-            log(f"Deleting stack {web_stack} ...")
-            cfn.delete_stack(StackName=web_stack)
-            try:
-                cfn.get_waiter("stack_delete_complete").wait(StackName=web_stack, WaiterConfig={"Delay": 20, "MaxAttempts": 120})
-                log(f"  stack {web_stack} deleted")
-                break
-            except Exception:  # noqa: BLE001
-                # CloudFront leaves its CloudFront-VPCOrigins-Service-SG in the VPC; delete it and retry.
-                if vpc_id and attempt == 0:
-                    for sg in ec2.describe_security_groups(Filters=[{"Name": "vpc-id", "Values": [vpc_id]},
-                                                                    {"Name": "group-name", "Values": ["CloudFront-VPCOrigins-Service-SG"]}])["SecurityGroups"]:
-                        log(f"  removing leftover {sg['GroupId']} (CloudFront-VPCOrigins-Service-SG)")
-                        ec2.delete_security_group(GroupId=sg["GroupId"])
-                    continue
-                raise
-        s3.Object(st["bucket"], "app/yunqi-web.zip").delete()
+    logs = session.client("logs")
+    app_stack = "yunqi-ctx-demo-app"
+    if not gone(lambda: cfn.describe_stacks(StackName=app_stack)) and \
+            cfn.describe_stacks(StackName=app_stack)["Stacks"][0]["StackStatus"] != "DELETE_COMPLETE":
+        out = {o["OutputKey"]: o["OutputValue"] for o in cfn.describe_stacks(StackName=app_stack)["Stacks"][0].get("Outputs", [])}
+        if out.get("SiteBucket"):
+            try:  # CloudFormation can't delete a bucket that still has objects
+                s3.Bucket(out["SiteBucket"]).objects.all().delete()
+            except ClientError as e:
+                if e.response["Error"]["Code"] != "NoSuchBucket":
+                    raise
+        log(f"Deleting stack {app_stack} ...")
+        cfn.delete_stack(StackName=app_stack)
+        cfn.get_waiter("stack_delete_complete").wait(StackName=app_stack, WaiterConfig={"Delay": 20, "MaxAttempts": 120})
+        log(f"  stack {app_stack} deleted")
+        # The runtime writes logs to groups that CloudFormation doesn't own.
+        if out.get("RuntimeId"):
+            prefix = f"/aws/bedrock-agentcore/runtimes/{out['RuntimeId']}"
+            for page in logs.get_paginator("describe_log_groups").paginate(logGroupNamePrefix=prefix):
+                for g in page["logGroups"]:
+                    logs.delete_log_group(logGroupName=g["logGroupName"])
+                    log(f"  log group {g['logGroupName']} deleted")
 
     if "agent_context_id" in st:
         ac = st["agent_context_id"]

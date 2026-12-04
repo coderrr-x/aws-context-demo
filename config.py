@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
 
 # AWS Context is GA in us-east-1, us-west-2 and eu-west-1.
-REGION = os.getenv("AWS_REGION", "us-west-2")
+REGION = os.getenv("DEMO_REGION") or os.getenv("AWS_REGION", "us-west-2")
 PROFILE = os.getenv("AWS_PROFILE") or None
 
 # Resource naming. Everything the demo creates carries this prefix and the tag below.
