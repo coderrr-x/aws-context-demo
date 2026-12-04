@@ -1,0 +1,147 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "Identity",
+      "Effect": "Allow",
+      "Action": "sts:GetCallerIdentity",
+      "Resource": "*"
+    },
+    {
+      "Sid": "DemoBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:CreateBucket", "s3:DeleteBucket", "s3:ListBucket", "s3:PutBucketPublicAccessBlock", "s3:PutBucketTagging",
+        "s3:PutObject", "s3:GetObject", "s3:DeleteObject"
+      ],
+      "Resource": "arn:aws:s3:::yunqi-ctx-demo-*"
+    },
+    {
+      "Sid": "GlueCatalog",
+      "Effect": "Allow",
+      "Action": [
+        "glue:GetCatalog", "glue:GetDatabase", "glue:GetDatabases", "glue:CreateDatabase", "glue:DeleteDatabase",
+        "glue:GetTable", "glue:GetTables", "glue:CreateTable", "glue:UpdateTable", "glue:DeleteTable", "glue:TagResource"
+      ],
+      "Resource": [
+        "arn:aws:glue:*:*:catalog",
+        "arn:aws:glue:*:*:database/yunqi_coffee_dw",
+        "arn:aws:glue:*:*:table/yunqi_coffee_dw/*"
+      ]
+    },
+    {
+      "Sid": "DemoRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetRole", "iam:CreateRole", "iam:DeleteRole", "iam:TagRole", "iam:UpdateAssumeRolePolicy",
+        "iam:PutRolePolicy", "iam:GetRolePolicy", "iam:DeleteRolePolicy", "iam:ListRolePolicies",
+        "iam:AttachRolePolicy", "iam:DetachRolePolicy", "iam:ListAttachedRolePolicies",
+        "iam:CreateInstanceProfile", "iam:DeleteInstanceProfile", "iam:GetInstanceProfile",
+        "iam:AddRoleToInstanceProfile", "iam:RemoveRoleFromInstanceProfile"
+      ],
+      "Resource": [
+        "arn:aws:iam::*:role/service-role/YunqiCtxDemo-*",
+        "arn:aws:iam::*:role/yunqi-ctx-demo-web-*",
+        "arn:aws:iam::*:instance-profile/yunqi-ctx-demo-web-*"
+      ]
+    },
+    {
+      "Sid": "PassDemoRolesToServices",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": [
+        "arn:aws:iam::*:role/service-role/YunqiCtxDemo-*",
+        "arn:aws:iam::*:role/yunqi-ctx-demo-web-*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": ["glue.amazonaws.com", "bedrock.amazonaws.com", "context.amazonaws.com", "ec2.amazonaws.com"]
+        }
+      }
+    },
+    {
+      "Sid": "CloudFrontVpcOriginServiceLinkedRole",
+      "Effect": "Allow",
+      "Action": "iam:CreateServiceLinkedRole",
+      "Resource": "*",
+      "Condition": { "StringEquals": { "iam:AWSServiceName": "vpcorigin.cloudfront.amazonaws.com" } }
+    },
+    {
+      "Sid": "BedrockKnowledgeBase",
+      "Effect": "Allow",
+      "Action": [
+        "bedrock:CreateKnowledgeBase", "bedrock:GetKnowledgeBase", "bedrock:DeleteKnowledgeBase",
+        "bedrock:CreateDataSource", "bedrock:GetDataSource", "bedrock:DeleteDataSource",
+        "bedrock:IngestKnowledgeBaseDocuments", "bedrock:GetKnowledgeBaseDocuments", "bedrock:TagResource"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "BedrockModelsForLocalAgent",
+      "Effect": "Allow",
+      "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+      "Resource": ["arn:aws:bedrock:*:*:inference-profile/*", "arn:aws:bedrock:*::foundation-model/*"]
+    },
+    {
+      "Sid": "AwsContext",
+      "Effect": "Allow",
+      "Action": [
+        "context:CreateConnection", "context:GetConnection", "context:DeleteConnection",
+        "context:CreateAgentContext", "context:GetAgentContext", "context:DeleteAgentContext",
+        "context:AssociateCurationPolicy", "context:TagResource",
+        "context:StartTask", "context:GetTask", "context:CreateChangeSet",
+        "context:SearchAgentContext", "context:TraverseAgentContext", "context:AgenticRetrieve",
+        "context:AgenticRetrieveStream", "context:ExecuteSql"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "WebStack",
+      "Effect": "Allow",
+      "Action": [
+        "cloudformation:CreateStack", "cloudformation:UpdateStack", "cloudformation:DeleteStack",
+        "cloudformation:DescribeStacks", "cloudformation:DescribeStackEvents", "cloudformation:DescribeStackResources",
+        "cloudformation:TagResource"
+      ],
+      "Resource": "arn:aws:cloudformation:*:*:stack/yunqi-ctx-demo-web/*"
+    },
+    {
+      "Sid": "WebStackNetworkAndInstance",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:Describe*",
+        "ec2:CreateVpc", "ec2:ModifyVpcAttribute", "ec2:DeleteVpc",
+        "ec2:CreateSubnet", "ec2:DeleteSubnet",
+        "ec2:CreateInternetGateway", "ec2:AttachInternetGateway", "ec2:DetachInternetGateway", "ec2:DeleteInternetGateway",
+        "ec2:CreateRouteTable", "ec2:DeleteRouteTable", "ec2:CreateRoute", "ec2:DeleteRoute",
+        "ec2:AssociateRouteTable", "ec2:DisassociateRouteTable",
+        "ec2:AllocateAddress", "ec2:ReleaseAddress", "ec2:DisassociateAddress",
+        "ec2:CreateNatGateway", "ec2:DeleteNatGateway",
+        "ec2:CreateSecurityGroup", "ec2:DeleteSecurityGroup",
+        "ec2:AuthorizeSecurityGroupIngress", "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:RevokeSecurityGroupIngress", "ec2:RevokeSecurityGroupEgress",
+        "ec2:RunInstances", "ec2:TerminateInstances", "ec2:CreateTags", "ec2:DeleteTags"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "WebStackCloudFront",
+      "Effect": "Allow",
+      "Action": [
+        "cloudfront:CreateVpcOrigin", "cloudfront:GetVpcOrigin", "cloudfront:UpdateVpcOrigin", "cloudfront:DeleteVpcOrigin",
+        "cloudfront:CreateDistribution", "cloudfront:GetDistribution",
+        "cloudfront:GetDistributionConfig", "cloudfront:UpdateDistribution", "cloudfront:DeleteDistribution",
+        "cloudfront:TagResource", "cloudfront:ListTagsForResource"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "WebInstanceOps",
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter", "ssm:SendCommand", "ssm:GetCommandInvocation", "ssm:DescribeInstanceInformation"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

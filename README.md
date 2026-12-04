@@ -79,8 +79,17 @@
 **前提条件**：
 
 - Python 3.12+ 和 [uv](https://docs.astral.sh/uv/)。
-- AWS 凭证，以及 Amazon Bedrock 上 Anthropic Claude 模型的访问权限。
+- AWS 凭证，权限见下文「部署所需权限」。
+- Amazon Bedrock 上 Anthropic Claude 模型的访问权限。
 - 支持 AWS Context 的 Region：`us-east-1`、`us-west-2`（默认）或 `eu-west-1`，用 `AWS_REGION` 指定。
+- 该 Region 的 AWS Glue 已开启目录自动发现（catalog discovery），Glue 才会把表元数据推送给 AWS Context。在 AWS Context 控制台创建 Connection 时可以开启。
+
+**部署所需权限**：[`deploy/iam-policy.json`](deploy/iam-policy.json) 是运行本项目全部脚本所需的 IAM 策略，可直接附加给部署用的角色或用户。
+
+- **覆盖范围**：`setup_context.py`、`deploy/deploy.py`、`teardown.py`，以及在本地运行 `agent.py` 和评测。也包括 CloudFormation 代为创建 VPC、EC2、CloudFront 和实例角色所需的权限。
+- **权限范围**：S3、Glue、IAM 和 CloudFormation 的权限按本项目的默认资源名限定，分别是 `yunqi-ctx-demo-*` 桶、`yunqi_coffee_dw` 库、`YunqiCtxDemo-*` 与 `yunqi-ctx-demo-web-*` 角色、`yunqi-ctx-demo-web` 栈。修改资源名前缀后需要同步修改策略。
+- **`iam:PassRole`**：只允许把上述角色传给 Glue、Bedrock、AWS Context 和 EC2。
+- **不需要 Web UI 时**：删除策略中以 `WebStack` 和 `WebInstanceOps` 开头的语句。
 
 ```bash
 uv sync
