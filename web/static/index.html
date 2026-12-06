@@ -146,7 +146,7 @@
   <div class="body">
   <aside>
     <h3>预置问题</h3>
-    <p class="asub">每题都有标准答案，由本地独立计算，并按公司口径核对。点击后先显示标准答案，再看两个 Agent 的回答。</p>
+    <p class="asub">每题都有标准答案：数值由本地独立计算，事件和制度类答案是预设要点。点击后先显示标准答案，再看两个 Agent 的回答。</p>
     <div id="presets"></div>
   </aside>
   <div class="main">
@@ -381,7 +381,10 @@ function refCard(q) {
   const ref = el("div", "ref");
   const head = el("div", "rhead");
   head.appendChild(el("h4", null, "📌 标准答案（" + q.id + "）"));
-  head.appendChild(el("span", "src", "用 DuckDB 直接读取原始数据独立计算，不经过 AWS Context"));
+  const computed = q.facts.filter((f) => f.value).length;   // facts without a value are preset key points
+  head.appendChild(el("span", "src", computed === q.facts.length ? "用 DuckDB 直接读取原始数据独立计算，不经过 AWS Context"
+    : computed ? "数值用 DuckDB 直接读取原始数据独立计算，不经过 AWS Context；要点为预设"
+    : "预设要点，按原始数据和公司制度核对，不经过 AWS Context"));
   ref.appendChild(head);
   const rbody = el("div", "rbody");
   const facts = el("div", "facts");

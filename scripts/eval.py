@@ -1,14 +1,16 @@
 """Evaluate the agent with and without AWS Context against ground truth.
 
-Ground truth is computed locally with DuckDB from the generated Parquet files (data/tables),
-with SQL written independently of the verified queries imported into AWS Context. Each
+Numeric ground truth is computed locally with DuckDB from the generated Parquet files (data/tables),
+with SQL written independently of the verified queries imported into AWS Context. Keyword facts
+(event causes, policy requirements, store lists) are preset. Percentages match on absolute value. Each
 question lists the facts a correct answer must contain (numbers with a tolerance, or
 keywords). A question passes only if every fact is found in the conclusion of the agent's final answer
 (the text before its first method / source / caveat section), so hedged alternatives don't count.
 
 The question set has two groups:
   covered    close to a verified query that was imported into AWS Context
-  uncovered  no verified query exists; the agent has to apply the definitions itself
+  uncovered  no verified query for this question (a related one may exist, with another metric,
+             period or grain); the agent has to adapt it or apply the definitions itself
 
 Usage:
   uv run --group dev python scripts/eval.py                 # both modes, 1 run each
@@ -242,7 +244,7 @@ def fmt_display(f: Fact) -> str | None:
 def export_questions(path: str):
     """Write the preset questions (in_ui=True) and their reference answers for the web UI."""
     fill_ground_truth()
-    groups = {"covered": "常见问题（数据团队已提供参考 SQL）", "uncovered": "进阶问题（没有参考 SQL，Agent 需按业务口径自己写）"}
+    groups = {"covered": "常见问题（数据团队已提供参考 SQL）", "uncovered": "进阶问题（没有对应的参考 SQL，Agent 需按业务口径改写或自己写）"}
     out = {"as_of": "2026-11-30", "groups": groups, "questions": [
         {"id": q.qid, "group": q.group, "question": q.text, "notes": q.notes,
          "facts": [{"label": f.label, "value": fmt_display(f)} for f in q.facts]} for q in QUESTIONS if q.in_ui]}
@@ -364,9 +366,9 @@ def write_report(results, questions, modes, runs):
     def rate(rows):
         return f"{sum(r['passed'] for r in rows)}/{len(rows)}" if rows else "-"
 
-    lines = [f"# 评测结果 {stamp}", "", f"模型 `{MODEL_ID}`，每题 {runs} 次。标准答案由本地 DuckDB 独立计算。", "",
+    lines = [f"# 评测结果 {stamp}", "", f"模型 `{MODEL_ID}`，每题 {runs} 次。数值类标准答案由本地 DuckDB 独立计算，事件、制度和门店名单按预设要点核对。", "",
              "## 汇总", "", "| 分组 | " + " | ".join(modes) + " |", "| --- | " + " | ".join("---" for _ in modes) + " |"]
-    for g, name in (("covered", "常见问题（有参考 SQL）"), ("uncovered", "进阶问题（无参考 SQL）"), (None, "合计")):
+    for g, name in (("covered", "常见问题（有参考 SQL）"), ("uncovered", "进阶问题（无对应参考 SQL）"), (None, "合计")):
         cells = [rate([r for r in results if r["mode"] == m and (g is None or r["group"] == g)]) for m in modes]
         lines.append(f"| {name} | " + " | ".join(cells) + " |")
     for m in modes:
