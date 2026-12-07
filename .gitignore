@@ -17,6 +17,9 @@ web/static/architecture.png
 
 # Blog drafts (not committed)
 /blog/
+# Console setup guide and its screenshots (not committed)
+/docs/console/
+/docs/console-setup.md
 # OS / editor
 .DS_Store
 .idea/

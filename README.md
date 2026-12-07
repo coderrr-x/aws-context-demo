@@ -107,6 +107,8 @@ uv run --group dev python scripts/eval.py          # 两个 Agent 的准确率�
 uv run python deploy/deploy.py                     # 可选：部署到 AgentCore Runtime，并发布对比两个 Agent 的 Web UI（默认密码 abc123）
 ```
 
+想在 AWS 控制台上逐步手动创建 Agent Context、不用 `setup_context.py`，请参考 [在 AWS 控制台手动创建 Agent Context（PDF）](docs/console-setup.pdf)。
+
 ## 清理
 
 ```bash
