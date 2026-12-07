@@ -25,6 +25,8 @@
 
 ![有 / 无 AWS Context 的回答对比](docs/compare.png)
 
+图中的「工具调用」只统计 Agent 自己发起的调用。一次 `AgenticRetrieve` 在 AWS Context 内部还包含多步检索，所以两侧的次数不完全可比。
+
 ## 架构
 
 ![架构图](docs/architecture.png)
@@ -36,6 +38,9 @@
 - **AWS Context 的上下文来源**：都通过 Connection 接入 Agent Context。
   - Glue Data Catalog：表结构元数据。
   - Amazon Bedrock 托管知识库：业务文档。
+- **数据权限**：AWS Context 读取表数据和文档时，沿用源端已有的权限（AWS Lake Formation、文档 ACL）。
+  - 本示例的两个 Connection 各配置了一个数据访问角色，AWS Context 用这个角色读取 S3 中的表和知识库文档，所以所有调用者读到的数据相同。
+  - 要按用户隔离数据，需要配置可信身份传播（trusted identity propagation），并在源端授权。
 - **Web UI**：
   - 静态页面存放在 S3，经 CloudFront（Origin Access Control）提供 HTTPS 访问。
   - 用户用 Amazon Cognito 登录后，浏览器带着 JWT 直接调用 AgentCore Runtime，由 Runtime 的 JWT 授权器校验，回答通过 SSE 流式返回。
